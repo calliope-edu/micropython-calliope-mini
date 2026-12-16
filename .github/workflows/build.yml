@@ -5,26 +5,42 @@ on:
     branches: '*'
   pull_request:
     branches: '*'
+  # Manual run: pick the branch in "Use workflow from", or build any other
+  # branch / tag / commit SHA by filling in "ref".
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit SHA to build (empty = branch selected above)'
+        required: false
+        default: ''
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     name: Build MicroPython
     steps:
-      - uses: actions/checkout@v2
-      # Yotta has some issues with Python 3.7+
-      - name: Install Python 3.6
-        uses: actions/setup-python@v3
+      - uses: actions/checkout@v4
         with:
-          python-version: 3.6
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0  # tags/history for the version string
+      # yotta 0.20.5 runs on Python 3.11 with these pins (same set as the local dev container)
+      - name: Install Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Install GNU Arm Embedded Toolchain (arm-none-eabi-gcc)
         uses: carlosperate/arm-none-eabi-gcc-action@v1
         with:
-          release: "10.3-2021.10"
+          # GCC 12+ fails (C++17 std::byte clashes with MicroPython's 'byte')
+          release: '10.3-2021.10'
       - name: Install CMake, Ninja & Yotta
-        run: pip install cmake==3.22.3 ninja==1.10.2.3 yotta==0.20.5
+        run: |
+          pip install --upgrade pip setuptools
+          pip install --prefer-binary cmake==3.22.3 ninja==1.10.2.3 \
+            "cmsis-pack-manager==0.2.10" "pyocd==0.25.0" "pyyaml==5.3.1" \
+            "yotta==0.20.5" "markupsafe==2.0.1" "project_generator==0.8.17"
       - name: Install srecord
-        run: sudo apt-get install -y srecord
+        run: sudo apt-get update && sudo apt-get install -y srecord
       - name: Check Versions
         run: |
           arm-none-eabi-gcc --version
@@ -34,16 +50,16 @@ jobs:
           yotta --version
       - name: Set up the Yotta target from GitHub
         run: |
-          # yotta target bbc-microbit-classic-gcc-nosd@https://github.com/lancaster-university/yotta-target-bbc-microbit-classic-gcc-nosd
+          yotta target bbc-microbit-classic-gcc-nosd@https://github.com/lancaster-university/yotta-target-bbc-microbit-classic-gcc-nosd
           yotta up
-      - run: make qstrs
-      - run: git diff
       - run: make all
-      - name: Process date for artifact filename
-        id: date
-        run: echo "::set-output name=date::$(date +'%Y-%m-%d')"
+      - name: Process date and ref for artifact filename
+        id: meta
+        run: |
+          echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Upload hex file
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: calliopemini-micropython-${{ steps.date.outputs.date }}-${{ github.sha }}.hex
+          name: calliope-mini-v1v2-micropython-${{ steps.meta.outputs.date }}-${{ steps.meta.outputs.sha }}
           path: build/firmware.hex
