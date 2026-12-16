@@ -6,10 +6,14 @@
 #include "MicroBitButton.h"
 
 // Global instances of the mbed/DAL components that we use
+#ifndef CALLIOPE_NO_RESET_BUTTON
 gpio_t reset_button_gpio;
 gpio_irq_t reset_button_gpio_irq;
+#endif
 MicroBitDisplay ubit_display;
-MicroPythonI2C ubit_i2c(I2C_SDA0, I2C_SCL0);
+// Calliope mini v1/v2: the only I2C bus (shared with the BMX055) is SDA=P0_20, SCL=P0_19.
+// I2C_SDA0/I2C_SCL0 from the bbc-microbit target are the micro:bit pins (P0_30/P0_0).
+MicroPythonI2C ubit_i2c(MICROBIT_PIN_P20, MICROBIT_PIN_P19);
 
 // Global pointers to instances of DAL components that are created dynamically
 MicroBitAccelerometer *ubit_accelerometer;
@@ -28,12 +32,14 @@ extern "C" {
 #include "microbit/modmicrobit.h"
 #include "microbit/modmusic.h"
 
+#ifndef CALLIOPE_NO_RESET_BUTTON
 void reset_button_handler(uint32_t data, gpio_irq_event event) {
     (void)data;
     if (event == IRQ_FALL) {
         microbit_reset();
     }
 }
+#endif
 
 void microbit_ticker(void) {
     // Update compass if it is calibrating, but not if it is still
@@ -139,11 +145,15 @@ typedef struct _appended_script_t {
 #define APPENDED_SCRIPT ((const appended_script_t*)microbit_mp_appended_script())
 
 int main(void) {
-    // Configure the soft reset button
+    #ifndef CALLIOPE_NO_RESET_BUTTON
+    // Configure the soft reset button.
+    // Not on Calliope mini: MICROBIT_PIN_BUTTON_RESET is P0_19 = I2C SCL there, so every
+    // I2C clock edge would reset the board. Its reset button is wired to nRESET directly.
     gpio_init_in(&reset_button_gpio, MICROBIT_PIN_BUTTON_RESET);
     gpio_mode(&reset_button_gpio, PullUp);
     gpio_irq_init(&reset_button_gpio_irq, MICROBIT_PIN_BUTTON_RESET, &reset_button_handler, 1 /* dummy, must be non-zero */);
     gpio_irq_set(&reset_button_gpio_irq, IRQ_FALL, 1);
+    #endif
 
     // Create dynamically-allocated DAL components
     ubit_accelerometer = &MicroBitAccelerometer::autoDetect(ubit_i2c);

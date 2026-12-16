@@ -25,6 +25,7 @@
  */
 
 #include "MicroBitPin.h"
+#include "MicroBitButton.h"
 
 extern "C" {
 
@@ -55,13 +56,13 @@ const microbit_pin_obj_t microbit_p17_obj = {{&microbit_ad_pin_type}, 17, MICROB
 const microbit_pin_obj_t microbit_p19_obj = {{&microbit_dig_pin_type}, 19, MICROBIT_PIN_P19, MODE_I2C};
 const microbit_pin_obj_t microbit_p20_obj = {{&microbit_dig_pin_type}, 20, MICROBIT_PIN_P20, MODE_I2C};
 
-const microbit_pin_obj_t microbit_btna_obj = {{&microbit_dig_pin_type},  21,  MICROBIT_PIN_BTNA, MODE_BUTTON};
-const microbit_pin_obj_t microbit_btnb_obj = {{&microbit_dig_pin_type},  22,  MICROBIT_PIN_BTNB, MODE_BUTTON};
+const microbit_pin_obj_t microbit_btna_obj = {{&microbit_dig_pin_type},  21,  MICROBIT_PIN_BUTTON_A, MODE_BUTTON};
+const microbit_pin_obj_t microbit_btnb_obj = {{&microbit_dig_pin_type},  22,  MICROBIT_PIN_BUTTON_B, MODE_BUTTON};
 const microbit_pin_obj_t microbit_rgb_obj = {{&microbit_dig_pin_type}, 23, MICROBIT_PIN_RGB, MODE_UNUSED};
 const microbit_pin_obj_t microbit_mic_obj = {{&microbit_ad_pin_type}, 24, MICROBIT_PIN_MIC, MODE_UNUSED};
-const microbit_pin_obj_t microbit_m_sleep_obj = {{&microbit_dig_pin_type}, 25, MICROBIT_PIN_M_SLEEP, MODE_UNUSED};
-const microbit_pin_obj_t microbit_m_in1_obj = {{&microbit_dig_pin_type}, 26, MICROBIT_PIN_M_IN1, MODE_UNUSED};
-const microbit_pin_obj_t microbit_m_in2_obj = {{&microbit_dig_pin_type}, 27, MICROBIT_PIN_M_IN2, MODE_UNUSED};
+const microbit_pin_obj_t microbit_m_sleep_obj = {{&microbit_dig_pin_type}, 25, MICROBIT_PIN_MOTOR_SLEEP, MODE_UNUSED};
+const microbit_pin_obj_t microbit_m_in1_obj = {{&microbit_dig_pin_type}, 26, MICROBIT_PIN_MOTOR_IN1, MODE_UNUSED};
+const microbit_pin_obj_t microbit_m_in2_obj = {{&microbit_dig_pin_type}, 27, MICROBIT_PIN_MOTOR_IN2, MODE_UNUSED};
 
 static mp_obj_t microbit_pin_get_mode_func(mp_obj_t self_in) {
     microbit_pin_obj_t *self = (microbit_pin_obj_t*)self_in;
