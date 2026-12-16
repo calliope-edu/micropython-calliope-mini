@@ -146,6 +146,9 @@ void audio_stop(void) {
     delta = 0;
     audio_ppi_disconnect();
     disable_gpiote(0);
+    if (!double_pin && microbit_pin_is_speaker(pin0)) {
+        microbit_speaker_sound(false); // IN2 low before IN1, see microbitspeaker.cpp
+    }
     nrf_gpio_pin_write(pin0->name, 0);
     microbit_obj_pin_free(pin0);
     if (double_pin) {
@@ -167,6 +170,10 @@ static void init_pin(const microbit_pin_obj_t *p0) {
     audio_gpiote_init(pin0->name, 0);
     audio_ppi_init(0, 0);
     double_pin = false;
+    if (microbit_pin_is_speaker(pin0)) {
+        // Single-ended on IN1 with IN2 held high -> OUT2 follows the inverted PWM.
+        microbit_speaker_sound(true);
+    }
 }
 
 static void init_pins(const microbit_pin_obj_t *p0, const microbit_pin_obj_t *p1) {
@@ -342,6 +349,11 @@ static int32_t pin_read_digital(const microbit_pin_obj_t *pin) {
 static const microbit_pin_obj_t *big_pins[3] = { &microbit_p0_obj, &microbit_p1_obj, &microbit_p2_obj };
 
 static void audio_auto_set_pins(void) {
+    // Calliope mini: play on the built-in speaker while it is on (default).
+    if (microbit_speaker_default_pin() != &microbit_p0_obj) {
+        audio_set_pins((mp_obj_t)microbit_speaker_default_pin(), mp_const_none);
+        return;
+    }
     // Test to see if two of the "big" pins are connected by some sort of resistor.
     uint32_t i, j, count;
     bool usable[3];

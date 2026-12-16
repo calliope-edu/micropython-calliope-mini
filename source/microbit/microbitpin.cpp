@@ -152,9 +152,11 @@ mp_obj_t microbit_pin_read_analog(mp_obj_t self_in) {
     microbit_pin_obj_t *self = (microbit_pin_obj_t*)self_in;
     microbit_obj_pin_acquire(self, microbit_pin_mode_unused);
     analogin_t obj;
+    microbit_adc_busy = true;
     analogin_init(&obj, (PinName)self->name);
     int val = analogin_read_u16(&obj);
     NRF_ADC->ENABLE = ADC_ENABLE_ENABLE_Disabled;
+    microbit_adc_busy = false;
     return mp_obj_new_int(val);
 }
 MP_DEFINE_CONST_FUN_OBJ_1(microbit_pin_read_analog_obj, microbit_pin_read_analog);

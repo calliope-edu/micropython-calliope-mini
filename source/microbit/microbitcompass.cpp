@@ -26,6 +26,7 @@
 
 #include "microbit/memory.h"
 #include "microbit/microbitdal.h"
+#include "BMX055Magnetometer.h"
 
 extern "C" {
 
@@ -39,7 +40,32 @@ typedef struct _microbit_compass_obj_t {
     mp_obj_base_t base;
 } microbit_compass_obj_t;
 
+// Calliope mini v1/v2: the DAL starts the BMX055 magnetometer in continuous
+// mode (10 Hz). Each measurement draws a few mA and shows up as a ~100 ms
+// periodic spike on the analog microphone (P0_3). Keep it suspended until the
+// compass is actually used; compass_wake() brings it back via configure().
+static bool compass_awake = false;
+
+static void compass_sleep(void) {
+    ubit_i2c.writeRegister(BMX055_M_DEFAULT_ADDR, BMX055_M_PWR_CNTL1, 0x00); // suspend mode
+    compass_awake = false;
+}
+
+static void compass_wake(void) {
+    if (!compass_awake) {
+        ubit_compass->configure(); // soft reset + normal mode at the configured rate
+        // The first measurement is only ready after one sample period (100 ms at the
+        // BMX055 driver's effective 10 Hz); without this wait the first get_x()/heading()
+        // after waking returns 0. Fixed value on purpose: BMX055Magnetometer::configure()
+        // leaves samplePeriod in microseconds, so getPeriod() is not usable here.
+        wait_ms(110);
+        compass_awake = true;
+    }
+}
+
 void microbit_compass_init(void) {
+    compass_sleep();
+
     // load any peristent calibration data if it exists
     uint32_t *persist = (uint32_t*)microbit_compass_calibration_page();
     if (persist[0] == COMPASS_CALIBRATION_MAGIC) {
@@ -62,6 +88,7 @@ mp_obj_t microbit_compass_calibrate(mp_obj_t self_in) {
     // can use the display to collect samples for the calibration.
     // It will do the calibration and then return here.
     (void)self_in;
+    compass_wake();
     ticker_stop();
     //uBit.systemTicker.attach_us(&uBit, &MicroBit::systemTick, MICROBIT_DEFAULT_TICK_PERIOD * 1000); TODO what to replace with?
     ubit_display.enable();
@@ -104,6 +131,7 @@ static void update(microbit_compass_obj_t *self) {
      * accept that a slightly out-of-date result will be returned
      */
     (void)self;
+    compass_wake();
     if (!compass_up_to_date && !compass_updating) {
         compass_updating = true;
         ubit_compass->idleTick();
@@ -128,24 +156,28 @@ MP_DEFINE_CONST_FUN_OBJ_1(microbit_compass_heading_obj, microbit_compass_heading
 
 mp_obj_t microbit_compass_get_x(mp_obj_t self_in) {
     (void)self_in;
+    compass_wake();
     return mp_obj_new_int(ubit_compass->getX());
 }
 MP_DEFINE_CONST_FUN_OBJ_1(microbit_compass_get_x_obj, microbit_compass_get_x);
 
 mp_obj_t microbit_compass_get_y(mp_obj_t self_in) {
     (void)self_in;
+    compass_wake();
     return mp_obj_new_int(ubit_compass->getY());
 }
 MP_DEFINE_CONST_FUN_OBJ_1(microbit_compass_get_y_obj, microbit_compass_get_y);
 
 mp_obj_t microbit_compass_get_z(mp_obj_t self_in) {
     (void)self_in;
+    compass_wake();
     return mp_obj_new_int(ubit_compass->getZ());
 }
 MP_DEFINE_CONST_FUN_OBJ_1(microbit_compass_get_z_obj, microbit_compass_get_z);
 
 mp_obj_t microbit_compass_get_field_strength(mp_obj_t self_in) {
     (void)self_in;
+    compass_wake();
     return mp_obj_new_int(ubit_compass->getFieldStrength());
 }
 MP_DEFINE_CONST_FUN_OBJ_1(microbit_compass_get_field_strength_obj, microbit_compass_get_field_strength);

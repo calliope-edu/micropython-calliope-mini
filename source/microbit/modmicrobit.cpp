@@ -127,6 +127,9 @@ STATIC const mp_map_elem_t microbit_module_globals_table[] = {
     { MP_OBJ_NEW_QSTR(MP_QSTR_button_b), (mp_obj_t)&microbit_button_b_obj },
     { MP_OBJ_NEW_QSTR(MP_QSTR_accelerometer), (mp_obj_t)&microbit_accelerometer_obj },
     { MP_OBJ_NEW_QSTR(MP_QSTR_compass), (mp_obj_t)&microbit_compass_obj },
+    { MP_OBJ_NEW_QSTR(MP_QSTR_speaker), (mp_obj_t)&microbit_speaker_obj },
+    { MP_OBJ_NEW_QSTR(MP_QSTR_microphone), (mp_obj_t)&microbit_microphone_obj },
+    { MP_OBJ_NEW_QSTR(MP_QSTR_SoundEvent), (mp_obj_t)&microbit_soundevent_type },
     { MP_OBJ_NEW_QSTR(MP_QSTR_audio), (mp_obj_t)&audio_module },
 
     { MP_OBJ_NEW_QSTR(MP_QSTR_i2c), (mp_obj_t)&microbit_i2c_obj },
@@ -138,6 +141,7 @@ STATIC const mp_map_elem_t microbit_module_globals_table[] = {
     { MP_OBJ_NEW_QSTR(MP_QSTR_running_time), (mp_obj_t)&microbit_running_time_obj },
     { MP_OBJ_NEW_QSTR(MP_QSTR_panic), (mp_obj_t)&microbit_panic_obj },
     { MP_OBJ_NEW_QSTR(MP_QSTR_temperature), (mp_obj_t)&microbit_temperature_obj },
+    { MP_OBJ_NEW_QSTR(MP_QSTR_set_volume), (mp_obj_t)&microbit_set_volume_obj },
 
     { MP_OBJ_NEW_QSTR(MP_QSTR_scale), (mp_obj_t)&microbit_scale_obj },
 
@@ -168,6 +172,7 @@ STATIC const mp_map_elem_t microbit_module_globals_table[] = {
     { MP_OBJ_NEW_QSTR(MP_QSTR_pin_M_SLEEP), (mp_obj_t)&microbit_m_sleep_obj },
     { MP_OBJ_NEW_QSTR(MP_QSTR_pin_M_IN1), (mp_obj_t)&microbit_m_in1_obj },
     { MP_OBJ_NEW_QSTR(MP_QSTR_pin_M_IN2), (mp_obj_t)&microbit_m_in2_obj },
+    { MP_OBJ_NEW_QSTR(MP_QSTR_pin_speaker), (mp_obj_t)&microbit_m_in1_obj },
 };
 
 STATIC MP_DEFINE_CONST_DICT(microbit_module_globals, microbit_module_globals_table);

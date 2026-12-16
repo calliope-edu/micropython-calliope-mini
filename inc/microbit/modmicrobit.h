@@ -239,6 +239,25 @@ extern const struct _microbit_accelerometer_obj_t microbit_accelerometer_obj;
 //void microbit_accelerometer_event_handler(const MicroBitEvent *evt);
 
 /****************************************************************/
+// Calliope mini v1/v2: speaker (motor driver) and microphone objects
+
+extern const struct _microbit_speaker_obj_t microbit_speaker_obj;
+extern const struct _microbit_microphone_obj_t microbit_microphone_obj;
+extern const mp_obj_type_t microbit_soundevent_type;
+MP_DECLARE_CONST_FUN_OBJ_1(microbit_set_volume_obj);
+
+extern uint8_t microbit_volume;          // 0..255, set_volume()
+extern volatile bool microbit_adc_busy;  // main thread is using the ADC
+
+void microbit_speaker_init(void);
+void microbit_speaker_sound(bool on);
+bool microbit_pin_is_speaker(const microbit_pin_obj_t *pin);
+const microbit_pin_obj_t *microbit_speaker_default_pin(void);
+
+void microbit_microphone_init(void);
+void microbit_microphone_tick(void);
+
+/****************************************************************/
 // microbit.button objects
 
 extern const struct _microbit_button_obj_t microbit_button_a_obj;

@@ -40,7 +40,8 @@ extern "C" {
 #define DEFAULT_DURATION 4 // Crotchet
 #define ARTICULATION_MS  10 // articulation between notes in milliseconds
 
-#define MUSIC_OUTPUT_DEFAULT_PIN (MP_OBJ_FROM_PTR(&microbit_p0_obj))
+// No pin given: resolved at play time to the speaker (while on) or pin0.
+#define MUSIC_OUTPUT_DEFAULT_PIN (MP_OBJ_NULL)
 #define MUSIC_OUTPUT_AMPLITUDE_OFF (0)
 #define MUSIC_OUTPUT_AMPLITUDE_ON (128)
 
@@ -73,8 +74,22 @@ enum {
 STATIC uint32_t start_note(const char *note_str, size_t note_len);
 
 static inline void music_output_amplitude(uint32_t amplitude) {
-    if (music_data->async_pin != NULL) {
-        pwm_set_duty_cycle(music_data->async_pin->name, amplitude);
+    const microbit_pin_obj_t *pin = music_data->async_pin;
+    if (pin == NULL) {
+        return;
+    }
+    if (microbit_pin_is_speaker(pin)) {
+        // Speaker: symmetric 50% square wave on OUT2 at full volume.
+        amplitude = amplitude ? 512 * (uint32_t)microbit_volume / 255 : 0;
+        if (amplitude) {
+            microbit_speaker_sound(true);
+        }
+        pwm_set_duty_cycle(pin->name, amplitude);
+        if (!amplitude) {
+            microbit_speaker_sound(false);
+        }
+    } else {
+        pwm_set_duty_cycle(pin->name, amplitude * microbit_volume / 255);
     }
 }
 
@@ -86,13 +101,17 @@ STATIC void microbit_pin_audio_select(mp_obj_t select) {
     if (select == mp_const_none) {
         music_data->async_pin = NULL;
     } else {
-        const microbit_pin_obj_t *pin = microbit_obj_get_pin(select);
+        const microbit_pin_obj_t *pin = (select == MP_OBJ_NULL)
+            ? microbit_speaker_default_pin() : microbit_obj_get_pin(select);
         microbit_obj_pin_acquire(pin, microbit_pin_mode_music);
         music_data->async_pin = pin;
     }
 }
 
 STATIC void microbit_pin_audio_free(void) {
+    if (music_data->async_pin != NULL && microbit_pin_is_speaker(music_data->async_pin)) {
+        microbit_speaker_sound(false);
+    }
     microbit_obj_pin_free(music_data->async_pin);
     music_data->async_pin = NULL;
 }
@@ -395,6 +414,9 @@ STATIC mp_obj_t microbit_music_pitch(mp_uint_t n_args, const mp_obj_t *pos_args,
     if (frequency == 0 || music_output_period_us(1000000 / frequency)) {
         if (music_data->async_pin != NULL) {
             pwm_release(music_data->async_pin->name);
+            if (microbit_pin_is_speaker(music_data->async_pin)) {
+                microbit_speaker_sound(false);
+            }
             music_data->async_pin = NULL;
         }
         if (frequency != 0) {

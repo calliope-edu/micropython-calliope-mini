@@ -59,6 +59,9 @@ void microbit_ticker(void) {
 
     // Update the music
     microbit_music_tick();
+
+    // Background microphone level detector (only active once events are used)
+    microbit_microphone_tick();
 }
 
 static void microbit_display_exception(mp_obj_t exc_in) {
@@ -180,6 +183,8 @@ int main(void) {
         microbit_display_init();
         microbit_filesystem_init();
         microbit_pin_init();
+        microbit_speaker_init();
+        microbit_microphone_init();
         microbit_compass_init();
         pwm_init();
         MP_STATE_PORT(radio_buf) = NULL;
